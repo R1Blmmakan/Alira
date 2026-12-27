@@ -37,7 +37,7 @@ Alira helps SME cold-chain dispatchers recover from mid-route truck breakdowns, 
 | **Backend (`apps/api`)** | Python 3.12+ / 3.13, FastAPI, Pydantic v2, pydantic-settings, SQLAlchemy 2.0 (async), `asyncpg`, `aiosqlite`, `httpx`, ReportLab |
 | **LLM Orchestration** | `google-genai` (Gemini Express/AI Studio), `openai` async SDK (Groq & OpenRouter OpenAI-compatible endpoints) |
 | **Database** | PostgreSQL (**Neon** serverless in production), SQLite (`aiosqlite`) for local dev & `pytest` |
-| **External Open Data** | Open-Meteo Forecast API (live weather), OSRM Public Routing API (road geometry & alternatives), Carto Dark Matter / OpenStreetMap tiles |
+| **External Open Data** | Open-Meteo Forecast API (live weather), OSRM Public Routing API (road geometry & alternatives), Esri Dark Gray Canvas / OpenStreetMap tiles |
 | **Streaming & Security** | Native FastAPI SSE (`text/event-stream`), SHA-256 chained audit log, sliding-window per-IP rate limiter, concurrency guard, fail-closed CORS & proxy-header trust gate |
 | **Hosting Configs** | Vercel (`apps/web/vercel.json`), Railway / Cloud Run (`apps/api/Dockerfile`, `apps/api/railway.json`) |
 
@@ -244,5 +244,5 @@ In accordance with Tech League 2026 academic integrity & originality guidelines:
 
 - **Weather Data:** [Open-Meteo](https://open-meteo.com/) Free Weather Forecast API (CC BY 4.0)
 - **Road Routing Geometry:** [OSRM](https://project-osrm.org/) (Open Source Routing Machine) public routing service
-- **Map Tiles & Data:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, basemap style by [CARTO](https://carto.com/attributions) (Dark Matter), rendered with [MapLibre GL JS](https://maplibre.org/)
+- **Map Tiles & Data:** © [Esri](https://www.esri.com/) (World Dark Gray Canvas), HERE, Garmin, © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, rendered with [MapLibre GL JS](https://maplibre.org/)
 - **Key Libraries:** FastAPI, SQLAlchemy, Pydantic, ReportLab, Next.js, React, Tailwind CSS, Lucide Icons

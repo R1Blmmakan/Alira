@@ -238,8 +238,9 @@ export function ScenarioBar({
           </span>
 
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            {PRESETS.map((preset) => {
+            {PRESETS.map((preset, idx) => {
               const isActive = activeScenarioKey === preset.key;
+              const isSuggestedStart = !activeScenarioKey && !isAnalyzing && idx === 0;
               return (
                 <button
                   key={preset.key}
@@ -251,7 +252,9 @@ export function ScenarioBar({
                   className={`group flex min-w-0 flex-1 items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-60 ${
                     isActive
                       ? preset.activeAccent
-                      : "border-[#1F2937] bg-[#111827] text-slate-200 hover:border-[#334155] hover:bg-slate-800/80"
+                      : isSuggestedStart
+                        ? "border-emerald-500/45 bg-[#111827] text-slate-100 shadow-[0_0_16px_rgba(16,185,129,0.12)] hover:border-emerald-400/70 hover:bg-slate-800/80"
+                        : "border-[#1F2937] bg-[#111827] text-slate-200 hover:border-[#334155] hover:bg-slate-800/80"
                   }`}
                 >
                   <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-700/70 bg-[#0B1120]">
@@ -265,8 +268,15 @@ export function ScenarioBar({
                     )}
                   </div>
                   <div className="min-w-0 flex-1 leading-tight">
-                    <div className="truncate text-xs font-semibold">
-                      {preset.label}
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-xs font-semibold">
+                        {preset.label}
+                      </span>
+                      {isSuggestedStart && (
+                        <span className="shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
+                          Mulai
+                        </span>
+                      )}
                     </div>
                     <div className="truncate text-[10px] text-slate-400">
                       {preset.subtitle}

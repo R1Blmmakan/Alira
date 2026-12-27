@@ -13,6 +13,7 @@ import {
   Fuel,
   Loader2,
   MessageSquareText,
+  Play,
   RefreshCw,
   Route,
   ShieldAlert,
@@ -48,11 +49,15 @@ interface HitlDecisionDrawerProps {
   selectedOptionId: string | null;
   hoveredOptionId: string | null;
   isResolving: boolean;
+  isAnalyzing?: boolean;
   lastIdempotentReplay: boolean;
   onSelectOption: (optionId: string) => void;
   onHoverOption: (optionId: string | null) => void;
   onResolve: (decision: "APPROVE" | "REJECT", notes: string) => Promise<void> | void;
   onRetryFailedRun: () => Promise<void> | void;
+  onQuickStartScenario?: (
+    scenarioKey: "breakdown_thermal" | "weather_flood" | "priority_surge"
+  ) => Promise<void> | void;
   onOpenAuditModal: () => void;
   compact?: boolean;
 }
@@ -66,11 +71,13 @@ export function HitlDecisionDrawer({
   selectedOptionId,
   hoveredOptionId,
   isResolving,
+  isAnalyzing = false,
   lastIdempotentReplay,
   onSelectOption,
   onHoverOption,
   onResolve,
   onRetryFailedRun,
+  onQuickStartScenario,
   onOpenAuditModal,
   compact = false,
 }: HitlDecisionDrawerProps) {
@@ -110,51 +117,72 @@ export function HitlDecisionDrawer({
 
     return (
       <section
-        aria-label="Ringkasan kesiapan operasi"
+        aria-label="Panduan cepat dan kesiapan operasi"
         className={`flex flex-col bg-[#111827] ${
           compact ? "h-full overflow-y-auto p-3.5" : "border-t border-[#1F2937] px-4 py-3"
         }`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-xs font-semibold tracking-wide text-slate-100 uppercase">
-              Gerbang Keputusan HITL
-            </h2>
-            <p className="mt-0.5 text-[11px] text-slate-400">
-              Pilih skenario gangguan di atas untuk melihat analisis rute adaptif & perbandingan penghematan Rupiah.
-            </p>
-          </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            Koridor Siaga
-          </span>
-        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-xs font-semibold tracking-wide text-slate-100 uppercase">
+                Cara Kerja Alira (3 Langkah)
+              </h2>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                {activeFleetsCount}/{fleets.length} Armada • {coldHubCount} Cold-Hub • Eksposur{" "}
+                {formatIdrCompact(totalExposure)}
+              </span>
+            </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-lg border border-[#1F2937] bg-[#0B1120] px-3 py-2">
-            <div className="text-[10px] text-slate-400">Armada Aktif</div>
-            <div className="mt-0.5 font-mono text-sm font-bold text-slate-100 tabular-nums">
-              {activeFleetsCount}/{fleets.length}
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-300">
+              <span className="rounded border border-slate-700/80 bg-[#0B1120] px-2 py-0.5">
+                <strong className="text-emerald-400">1.</strong> Pilih skenario gangguan
+              </span>
+              <span className="text-slate-600">→</span>
+              <span className="rounded border border-slate-700/80 bg-[#0B1120] px-2 py-0.5">
+                <strong className="text-sky-400">2.</strong> AI cek cuaca, suhu & rute OSRM (~8 dtk)
+              </span>
+              <span className="text-slate-600">→</span>
+              <span className="rounded border border-slate-700/80 bg-[#0B1120] px-2 py-0.5">
+                <strong className="text-amber-300">3.</strong> Bandingkan Plan A/B, Setujui & Unduh PDF
+              </span>
             </div>
           </div>
-          <div className="rounded-lg border border-[#1F2937] bg-[#0B1120] px-3 py-2">
-            <div className="text-[10px] text-slate-400">Muatan Terpantau</div>
-            <div className="mt-0.5 font-mono text-sm font-bold text-slate-100 tabular-nums">
-              {shipments.length}
+
+          {onQuickStartScenario && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={isAnalyzing}
+                onClick={() => void onQuickStartScenario("breakdown_thermal")}
+                className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-[0_0_20px_rgba(16,185,129,0.28)] transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isAnalyzing ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                )}
+                <span>Mulai Simulasi: Truk #04 Mogok</span>
+              </button>
+              <button
+                type="button"
+                disabled={isAnalyzing}
+                onClick={() => void onQuickStartScenario("weather_flood")}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#334155] bg-[#0B1120] px-2.5 py-2 text-[11px] font-medium text-slate-200 transition-colors hover:border-amber-500/40 hover:text-amber-200 disabled:opacity-60"
+              >
+                Banjir Bekasi
+              </button>
+              <button
+                type="button"
+                disabled={isAnalyzing}
+                onClick={() => void onQuickStartScenario("priority_surge")}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#334155] bg-[#0B1120] px-2.5 py-2 text-[11px] font-medium text-slate-200 transition-colors hover:border-sky-500/40 hover:text-sky-200 disabled:opacity-60"
+              >
+                Vaksin Depok
+              </button>
             </div>
-          </div>
-          <div className="rounded-lg border border-[#1F2937] bg-[#0B1120] px-3 py-2">
-            <div className="text-[10px] text-slate-400">Cold-Hub Siaga</div>
-            <div className="mt-0.5 font-mono text-sm font-bold text-sky-300 tabular-nums">
-              {coldHubCount} Hub
-            </div>
-          </div>
-          <div className="rounded-lg border border-[#1F2937] bg-[#0B1120] px-3 py-2">
-            <div className="text-[10px] text-slate-400">Nilai Eksposur</div>
-            <div className="mt-0.5 font-mono text-sm font-bold text-emerald-300 tabular-nums">
-              {formatIdrCompact(totalExposure)}
-            </div>
-          </div>
+          )}
         </div>
       </section>
     );

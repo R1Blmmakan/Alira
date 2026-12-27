@@ -32,31 +32,48 @@ interface CorridorMapProps {
   onCancelPickMapPoint: () => void;
 }
 
-const DEFAULT_CENTER: [number, number] = [106.89, -6.30];
-const DEFAULT_ZOOM = 10.55;
+const DEFAULT_CENTER: [number, number] = [106.90, -6.31];
+const DEFAULT_ZOOM = 9.7;
 
-const CARTO_DARK_STYLE: maplibregl.StyleSpecification = {
+const DARK_BASEMAP_STYLE: maplibregl.StyleSpecification = {
   version: 8,
   sources: {
-    "carto-dark": {
+    "esri-dark-base": {
       type: "raster",
       tiles: [
-        "https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png",
-        "https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png",
-        "https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png",
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
       ],
       tileSize: 256,
+      maxzoom: 16,
       attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OSM</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>',
+        '&copy; <a href="https://www.esri.com/" target="_blank" rel="noopener noreferrer">Esri</a>, HERE, Garmin, &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OSM</a>',
+    },
+    "esri-dark-labels": {
+      type: "raster",
+      tiles: [
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+      ],
+      tileSize: 256,
+      maxzoom: 16,
     },
   },
   layers: [
     {
-      id: "carto-dark-layer",
+      id: "esri-dark-base-layer",
       type: "raster",
-      source: "carto-dark",
+      source: "esri-dark-base",
       minzoom: 0,
       maxzoom: 20,
+    },
+    {
+      id: "esri-dark-labels-layer",
+      type: "raster",
+      source: "esri-dark-labels",
+      minzoom: 0,
+      maxzoom: 20,
+      paint: {
+        "raster-opacity": 0.9,
+      },
     },
   ],
 };
@@ -557,7 +574,7 @@ export function CorridorMap({
 
     const map = new maplibregl.Map({
       container,
-      style: CARTO_DARK_STYLE,
+      style: DARK_BASEMAP_STYLE,
       center: DEFAULT_CENTER,
       zoom: DEFAULT_ZOOM,
       attributionControl: { compact: true },

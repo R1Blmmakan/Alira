@@ -640,11 +640,15 @@ export default function AliraCommandCenterPage() {
       selectedOptionId={selectedOptionId}
       hoveredOptionId={hoveredOptionId}
       isResolving={isResolving}
+      isAnalyzing={isAnalyzing || isResetting || isLoadingInitial}
       lastIdempotentReplay={lastIdempotentReplay}
       onSelectOption={setSelectedOptionId}
       onHoverOption={setHoveredOptionId}
       onResolve={handleResolveHitl}
       onRetryFailedRun={handleRetryFailedRun}
+      onQuickStartScenario={(scenarioKey) =>
+        void handleTriggerScenario({ scenario_key: scenarioKey })
+      }
       onOpenAuditModal={() => setOpenAuditSignal((n) => n + 1)}
     />
   );
@@ -761,11 +765,15 @@ export default function AliraCommandCenterPage() {
                   selectedOptionId={selectedOptionId}
                   hoveredOptionId={hoveredOptionId}
                   isResolving={isResolving}
+                  isAnalyzing={isAnalyzing || isResetting || isLoadingInitial}
                   lastIdempotentReplay={lastIdempotentReplay}
                   onSelectOption={setSelectedOptionId}
                   onHoverOption={setHoveredOptionId}
                   onResolve={handleResolveHitl}
                   onRetryFailedRun={handleRetryFailedRun}
+                  onQuickStartScenario={(scenarioKey) =>
+                    void handleTriggerScenario({ scenario_key: scenarioKey })
+                  }
                   onOpenAuditModal={() => setOpenAuditSignal((n) => n + 1)}
                   compact
                 />
