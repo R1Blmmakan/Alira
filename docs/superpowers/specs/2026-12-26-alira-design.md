@@ -90,14 +90,14 @@ Cold-chain logistics disruptions (refrigerated truck breakdowns, thermal box fai
 
 ### 5.1 Tech Stack *(Architect's Call — User Delegated Stack Choice)*
 - **Frontend (`apps/web`):** Next.js 15 (App Router), TypeScript, Tailwind CSS, shadcn/ui, **MapLibre GL JS** (`maplibre-gl` with free Carto Dark Matter style—zero API key needed), Lucide Icons. Hosted on **Vercel** (free hobby tier).
-- **Backend (`apps/api`):** Python 3.12+/3.13, FastAPI, Pydantic v2, SQLAlchemy 2.0 (async) + `asyncpg`, **Multi-Provider LLM Adapter** (`google-genai >= 3.8.0` auto-detecting `AQ.` Vertex AI Express Mode via `vertexai=True` vs standard `AIza` AI Studio keys + `openai` async SDK pointing at Groq / OpenRouter), `httpx` (async external API calls with strict 3s timeout), **ReportLab** (PDF Revised Route Manifest generation). Hosted on **Railway** or **Google Cloud Run** (always-warm / fast cold-start).
+- **Backend (`apps/api`):** Python 3.12+/3.13, FastAPI, Pydantic v2, SQLAlchemy 2.0 (async) + `asyncpg`, **Multi-Provider LLM Adapter** (`google-genai >= 3.8.0` targeting Google AI Studio Developer API for `AQ.` / `AIza` keys by default with optional `GEMINI_USE_VERTEXAI=true` + `openai` async SDK pointing at Groq / OpenRouter), `httpx` (async external API calls with strict 3s timeout), **ReportLab** (PDF Revised Route Manifest generation). Hosted on **Railway** or **Google Cloud Run** (always-warm / fast cold-start).
 - **Database:** **PostgreSQL (Neon.tech free tier)** in production; SQLite async (`aiosqlite`) with SQLAlchemy `JSON().with_variant(JSONB, "postgresql")` for instant local `pytest` execution.
 - **Real-Time Streaming:** Native FastAPI **Server-Sent Events (`text/event-stream`)** streaming agent plans, tool calls, deterministic results, latencies, and HITL state transitions.
 
 ### 5.2 Free-Tier Multi-Provider LLM Failover & Quota Protection *(Architect's Call for Zero-Credit-Card Survival)*
 Because the deployment uses **official free-tier API keys without a credit card** and serves public traffic from Instagram QR scans:
 - **Ordered Automatic Failover Chain (all supporting native Tool/Function Calling):**
-  1. **Primary:** Google Gemini (`gemini-helium`, falling back to `gemini-3.5-flash-lite`; env: `GEMINI_API_KEYS` comma-separated; automatically uses `genai.Client(vertexai=True, api_key=...)` when key starts with `AQ.` Express Mode, or standard `genai.Client(api_key=...)` for `AIza...` keys)
+  1. **Primary:** Google Gemini (`gemini-3.5-flash-lite`, falling back to `gemini-helium`; env: `GEMINI_API_KEYS` comma-separated; uses Google AI Studio Developer API `genai.Client(vertexai=False, api_key=...)` by default for both `AQ.` and `AIza...` keys, with optional `GEMINI_USE_VERTEXAI=true` for Vertex AI Express Mode)
   2. **Secondary (Ultra-Fast Free Backup):** **Groq Cloud Free Tier** — `qwen/qwen3.8-27b`, falling back to `openai/gpt-oss-120b` (env: `GROQ_API_KEY`, OpenAI-compatible endpoint `https://api.groq.com/openai/v1`)
   3. **Tertiary (Safety Net):** **OpenRouter Free Tier** — `openrouter/free` tool-capable smart router (env: `OPENROUTER_API_KEY`, endpoint `https://openrouter.ai/api/v1`)
   - On HTTP `401`, `404`, `429`, `500`, `503`, or timeout (`>15s`), the adapter automatically fails over to the next configured provider/model and logs the active provider in `tool_execution_traces` (transparent resilience!).

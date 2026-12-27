@@ -18,8 +18,9 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     gemini_api_keys: str = ""
-    gemini_primary_model: str = "gemini-helium"
-    gemini_fallback_model: str = "gemini-3.5-flash-lite"
+    gemini_primary_model: str = "gemini-3.5-flash-lite"
+    gemini_fallback_model: str = "gemini-helium"
+    gemini_use_vertexai: bool = False
 
     groq_api_key: str = ""
     groq_primary_model: str = "qwen/qwen3.8-27b"

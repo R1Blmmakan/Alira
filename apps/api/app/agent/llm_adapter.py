@@ -191,7 +191,7 @@ def _to_gemini_contents(messages: list[dict[str, Any]]) -> list[genai_types.Cont
 
 
 class GoogleGenAIProvider:
-    """Google GenAI SDK provider auto-detecting Vertex AI Express Mode (AQ.) vs AI Studio (AIza)."""
+    """Google GenAI SDK provider (Google AI Studio Developer API by default; optional Vertex AI mode)."""
 
     def __init__(
         self,
@@ -200,6 +200,7 @@ class GoogleGenAIProvider:
         model: str,
         label: str,
         timeout_seconds: float = DEFAULT_LLM_TIMEOUT_SECONDS,
+        vertexai: bool = False,
         client: Any | None = None,
     ) -> None:
         cleaned_key = api_key.strip()
@@ -208,7 +209,7 @@ class GoogleGenAIProvider:
         _validate_gemini_model(model)
 
         self._api_key = cleaned_key
-        self.vertexai = cleaned_key.startswith("AQ.")
+        self.vertexai = vertexai
         self.model = model
         self.label = label
         self.timeout_seconds = timeout_seconds
@@ -219,17 +220,11 @@ class GoogleGenAIProvider:
             http_options = genai_types.HttpOptions(
                 timeout=max(1000, int(timeout_seconds * 1000))
             )
-            if self.vertexai:
-                self._client = genai.Client(
-                    vertexai=True,
-                    api_key=cleaned_key,
-                    http_options=http_options,
-                )
-            else:
-                self._client = genai.Client(
-                    api_key=cleaned_key,
-                    http_options=http_options,
-                )
+            self._client = genai.Client(
+                vertexai=self.vertexai,
+                api_key=cleaned_key,
+                http_options=http_options,
+            )
 
     def __repr__(self) -> str:
         return (
@@ -546,6 +541,7 @@ def build_default_llm_client(settings: Settings | None = None) -> MultiProviderL
                     model=model,
                     label=f"gemini-{idx}:{model}",
                     timeout_seconds=timeout_s,
+                    vertexai=cfg.gemini_use_vertexai,
                 )
             )
 

@@ -157,23 +157,38 @@ class _ScriptedProvider:
 # ---------------------------------------------------------------------------
 
 
-def test_google_provider_autodetects_vertexai_for_aq_vs_aiza() -> None:
-    aq_key = "AQ.fake-vertex-express-key-1234567890"
+def test_google_provider_defaults_to_ai_studio_for_aq_and_supports_opt_in_vertexai() -> None:
+    aq_key = "AQ.fake-ai-studio-key-1234567890"
     aiza_key = "AIzaFakeStudioKey1234567890abcdef"
 
     with patch("app.agent.llm_adapter.genai.Client") as mock_client_cls:
         mock_client_cls.return_value = MagicMock()
+        # Google AI Studio issues AQ. keys directly for the Developer API (vertexai=False).
         aq_provider = GoogleGenAIProvider(
+            api_key=aq_key,
+            model="gemini-3.5-flash-lite",
+            label="gemini-1:gemini-3.5-flash-lite",
+            timeout_seconds=15.0,
+        )
+        assert aq_provider.vertexai is False
+        _, aq_kwargs = mock_client_cls.call_args
+        assert aq_kwargs["vertexai"] is False
+        assert aq_kwargs["api_key"] == aq_key
+        assert aq_key not in repr(aq_provider)
+
+        # Explicit opt-in enables Vertex AI Express Mode when desired.
+        vertex_provider = GoogleGenAIProvider(
             api_key=aq_key,
             model="gemini-helium",
             label="gemini-1:gemini-helium",
             timeout_seconds=15.0,
+            vertexai=True,
         )
-        assert aq_provider.vertexai is True
-        _, aq_kwargs = mock_client_cls.call_args
-        assert aq_kwargs["vertexai"] is True
-        assert aq_kwargs["api_key"] == aq_key
-        assert aq_key not in repr(aq_provider)
+        assert vertex_provider.vertexai is True
+        _, vertex_kwargs = mock_client_cls.call_args
+        assert vertex_kwargs["vertexai"] is True
+        assert vertex_kwargs["api_key"] == aq_key
+        assert aq_key not in repr(vertex_provider)
 
         aiza_provider = GoogleGenAIProvider(
             api_key=aiza_key,
@@ -183,7 +198,7 @@ def test_google_provider_autodetects_vertexai_for_aq_vs_aiza() -> None:
         )
         assert aiza_provider.vertexai is False
         _, aiza_kwargs = mock_client_cls.call_args
-        assert aiza_kwargs.get("vertexai", False) is False
+        assert aiza_kwargs["vertexai"] is False
         assert aiza_kwargs["api_key"] == aiza_key
         assert aiza_key not in repr(aiza_provider)
 
@@ -229,8 +244,9 @@ def test_build_default_llm_client_orders_providers_and_skips_blank_keys() -> Non
 
 def test_settings_default_live_llm_models() -> None:
     defaults = Settings(_env_file=None)
-    assert defaults.gemini_primary_model == "gemini-helium"
-    assert defaults.gemini_fallback_model == "gemini-3.5-flash-lite"
+    assert defaults.gemini_primary_model == "gemini-3.5-flash-lite"
+    assert defaults.gemini_fallback_model == "gemini-helium"
+    assert defaults.gemini_use_vertexai is False
     assert defaults.groq_primary_model == "qwen/qwen3.8-27b"
     assert defaults.groq_fallback_model == "openai/gpt-oss-120b"
     assert defaults.openrouter_model == "openrouter/free"

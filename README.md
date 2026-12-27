@@ -21,7 +21,7 @@ Alira helps SME cold-chain dispatchers recover from mid-route truck breakdowns, 
   - `solve_surge_order_absorption` — Multi-stop insertion for unassigned emergency hospital vaccine orders (`SHP-VAC-099`), skipping breakdown tools entirely.
 - **Zero-Hallucination Deterministic Math:** Pure Python `Decimal` engines enforce strict temperature-zone compatibility (`FROZEN` → `FROZEN`/`DUAL_ZONE`, `CHILLED` → `CHILLED`/`DUAL_ZONE`, `AMBIENT` → any), 15-minute safe handoff transfer windows, thermal spoilage countdowns, extra fuel cost (`Rp 4.500/km`), and SLA ripple penalties.
 - **Live Open-Meteo Weather & OSRM Routing with Transparent Fallbacks:** Strict `3.0s` timeout per external API call. When OSRM or Open-Meteo times out or fails, Alira deterministically falls back to Road-Factor Haversine (`× 1.35`) or cached Jabodetabek weather snapshots and transparently marks `is_fallback: true` in the live SSE trace.
-- **Multi-Provider Free-Tier LLM Failover & Fail-Closed Integrity:** Ordered automatic failover across **Google Gemini** (`google-genai`, auto-detecting `AQ.` Vertex AI Express Mode vs. `AIza` AI Studio keys), **Groq** (`qwen/qwen3.8-27b` → `openai/gpt-oss-120b`), and **OpenRouter** (`openrouter/free`). On total outage, runs cleanly transition to `FAILED` with zero fabricated output.
+- **Multi-Provider Free-Tier LLM Failover & Fail-Closed Integrity:** Ordered automatic failover across **Google Gemini** (`google-genai`, Google AI Studio `AQ.`/`AIza` keys with `gemini-3.5-flash-lite` → `gemini-helium`, plus optional `GEMINI_USE_VERTEXAI=true`), **Groq** (`qwen/qwen3.8-27b` → `openai/gpt-oss-120b`), and **OpenRouter** (`openrouter/free`). On total outage, runs cleanly transition to `FAILED` with zero fabricated output.
 - **Persistent, Idempotent HITL Dispatch Gate:** Agent runs pause in PostgreSQL/SQLite (`PAUSED_AWAITING_HITL`). Approval requires explicit dispatcher action with server-enforced `idempotency_key` (`200 OK` replay on duplicates, `409 Conflict` on conflicting decisions) and atomic route/fleet/shipment updates.
 - **Downloadable PDF Manifest & SHA-256 Audit Chain:** Approved dispatches generate a ReportLab **Revised Route & Safe Handoff Manifest** (`GET /api/runs/{run_id}/manifest.pdf`), persisted alongside structured dispatch webhook JSON and a tamper-evident SHA-256 hash-chained `audit_logs` ledger (`GET /api/audit/verify`).
 - **Per-Visitor Workspace Isolation:** Zero login walls with automatic anonymous `X-Workspace-Id` isolation (`localStorage`), lazy Jabodetabek seeding, scoped `Reset Demo DB`, and 24-hour idle workspace cleanup.
@@ -50,7 +50,7 @@ Alira helps SME cold-chain dispatchers recover from mid-route truck breakdowns, 
 - **Git**
 - **Optional:** Docker (for containerized API verification) and a PostgreSQL instance (e.g., Neon free tier) for production parity
 - **LLM API Key (at least one, free-tier without credit card):**
-  - Google AI Studio (`AIza...`) or Vertex AI Express Mode (`AQ....`), **and/or**
+  - Google AI Studio (`AQ....` or `AIza...`, optional `GEMINI_USE_VERTEXAI=true` for Vertex AI Express), **and/or**
   - Groq Cloud (`GROQ_API_KEY`), **and/or**
   - OpenRouter (`OPENROUTER_API_KEY`)
 
@@ -69,9 +69,10 @@ Copy `apps/api/.env.example` to `apps/api/.env`:
 | `APP_ENV` | `development` | No | Environment label reported by `/api/health` |
 | `DATABASE_URL` | `sqlite+aiosqlite:///./alira_local.db` | No | SQLAlchemy async DB URL (`postgresql+asyncpg://...` for Neon/Postgres) |
 | `ALLOWED_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | No | Comma-separated CORS origins allowed by FastAPI |
-| `GEMINI_API_KEYS` | `your-gemini-key-1,your-gemini-key-2` | One LLM provider* | Comma-separated Google AI Studio (`AIza...`) or Vertex AI Express (`AQ....`) keys |
-| `GEMINI_PRIMARY_MODEL` | `gemini-helium` | No | Primary Gemini model identifier |
-| `GEMINI_FALLBACK_MODEL` | `gemini-3.5-flash-lite` | No | Fallback Gemini model identifier |
+| `GEMINI_API_KEYS` | *(blank by default)* | One LLM provider* | Comma-separated Google AI Studio (`AQ....` / `AIza...`) keys |
+| `GEMINI_PRIMARY_MODEL` | `gemini-3.5-flash-lite` | No | Primary Gemini model identifier (low-latency free-tier default) |
+| `GEMINI_FALLBACK_MODEL` | `gemini-helium` | No | Fallback Gemini model identifier |
+| `GEMINI_USE_VERTEXAI` | `false` | No | Set `true` only if routing `GEMINI_API_KEYS` to Vertex AI Express Mode (`aiplatform.googleapis.com`) |
 | `GROQ_API_KEY` | `your-groq-api-key` | One LLM provider* | Groq Cloud API key for OpenAI-compatible failover |
 | `GROQ_PRIMARY_MODEL` | `qwen/qwen3.8-27b` | No | Primary Groq tool-calling model |
 | `GROQ_FALLBACK_MODEL` | `openai/gpt-oss-120b` | No | Secondary Groq fallback model |
