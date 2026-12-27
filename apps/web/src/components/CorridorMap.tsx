@@ -1083,8 +1083,9 @@ export function CorridorMap({
   const activePreviewLabel = (() => {
     if (!activeRun || !activeRun.rescue_options_json?.length) return null;
     if (activeRun.status === "APPROVED_DISPATCHED") {
+      const lbl = activeRun.selected_option_id === "PLAN_B" ? "Opsi B" : "Opsi A";
       return {
-        label: `Rute Disetujui (${activeRun.selected_option_id ?? "PLAN"})`,
+        label: `Rute Disetujui (${lbl})`,
         color: "border-emerald-500/45 bg-emerald-500/15 text-emerald-200",
         dot: "bg-emerald-400",
       };
@@ -1096,7 +1097,7 @@ export function CorridorMap({
         activeRun.rescue_options_json[0]?.option_id;
       const isPlanB = targetId?.toUpperCase() === "PLAN_B";
       return {
-        label: `Pratinjau ${targetId ?? "PLAN"}`,
+        label: isPlanB ? "Pratinjau Rute Opsi B" : "Pratinjau Rute Opsi A",
         color: isPlanB
           ? "border-sky-500/45 bg-sky-500/15 text-sky-200"
           : "border-emerald-500/45 bg-emerald-500/15 text-emerald-200",
@@ -1167,23 +1168,23 @@ export function CorridorMap({
       <div className="pointer-events-none absolute bottom-3 left-3 z-10 hidden flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[#1F2937] bg-[#0B1120]/88 px-2.5 py-1.5 text-[10px] text-slate-300 backdrop-blur-md sm:flex">
         <span className="flex items-center gap-1">
           <span className="h-2 w-2 rounded-full bg-red-500" />
-          Terganggu
+          Rute Batal
         </span>
         <span className="flex items-center gap-1">
           <span className="h-0.5 w-3.5 rounded bg-emerald-400" />
-          Plan A / Disetujui
+          Rute Opsi A
         </span>
         <span className="flex items-center gap-1">
           <span className="h-0.5 w-3.5 rounded bg-sky-400" />
-          Plan B Cold-Hub
+          Rute Opsi B
         </span>
         <span className="flex items-center gap-1">
           <Shield className="h-2.5 w-2.5 text-amber-400" />
-          Titik Handoff
+          Titik Aman
         </span>
         <span className="flex items-center gap-1">
           <span className="h-2 w-2 rounded-xs border border-amber-400 bg-amber-500/30" />
-          Area Bahaya
+          Zona Banjir
         </span>
       </div>
     </div>

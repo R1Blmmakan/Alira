@@ -25,6 +25,29 @@ interface AgentTracePanelProps {
   compact?: boolean;
 }
 
+function humanToolName(toolName: string): string {
+  switch (toolName) {
+    case "resolve_incident_context":
+      return "Identifikasi Truk & Lokasi";
+    case "fetch_live_weather_risk":
+      return "Cek Cuaca Langsung (Open-Meteo)";
+    case "inspect_cargo_and_thermal_exposure":
+      return "Hitung Waktu Basi & Risiko Rugi";
+    case "find_rescue_candidates_and_safe_handoffs":
+      return "Cari Truk & Titik Pindah Aman";
+    case "solve_split_load_rescue":
+      return "Susun Rute Pindah Muatan";
+    case "solve_cold_hub_emergency_staging":
+      return "Susun Rute Gudang Dingin";
+    case "solve_surge_order_absorption":
+      return "Sisipkan Order Vaksin Darurat";
+    case "request_hitl_dispatch_gate":
+      return "Minta Persetujuan Operator";
+    default:
+      return toolName;
+  }
+}
+
 function stepMeta(stepType: string): {
   label: string;
   badgeClass: string;
@@ -34,49 +57,49 @@ function stepMeta(stepType: string): {
   switch (stepType.toUpperCase()) {
     case "PLAN":
       return {
-        label: "PLAN",
+        label: "Rencana",
         badgeClass: "border-sky-500/35 bg-sky-500/12 text-sky-300",
         dotClass: "bg-sky-400",
         icon: <BrainCircuit className="h-3 w-3" />,
       };
     case "TOOL_CALL":
       return {
-        label: "TOOL CALL",
+        label: "Cek Data",
         badgeClass: "border-indigo-500/35 bg-indigo-500/12 text-indigo-300",
         dotClass: "bg-indigo-400",
         icon: <Wrench className="h-3 w-3" />,
       };
     case "TOOL_RESULT":
       return {
-        label: "RESULT",
+        label: "Hasil",
         badgeClass: "border-emerald-500/35 bg-emerald-500/12 text-emerald-300",
         dotClass: "bg-emerald-400",
         icon: <CheckCircle2 className="h-3 w-3" />,
       };
     case "ADAPTIVE_BRANCH":
       return {
-        label: "ADAPTIVE",
+        label: "Ganti Strategi",
         badgeClass: "border-amber-500/45 bg-amber-500/15 text-amber-200",
         dotClass: "bg-amber-400",
         icon: <GitBranch className="h-3 w-3" />,
       };
     case "HITL_PAUSE":
       return {
-        label: "HITL GATE",
+        label: "Tunggu Izin",
         badgeClass: "border-amber-400/50 bg-amber-500/20 text-amber-100",
         dotClass: "bg-amber-400",
         icon: <Hand className="h-3 w-3" />,
       };
     case "DISPATCH_EXEC":
       return {
-        label: "DISPATCH",
+        label: "Terkirim",
         badgeClass: "border-emerald-400/50 bg-emerald-500/20 text-emerald-100",
         dotClass: "bg-emerald-400",
         icon: <Send className="h-3 w-3" />,
       };
     case "ERROR":
       return {
-        label: "ERROR",
+        label: "Kendala",
         badgeClass: "border-red-500/45 bg-red-500/15 text-red-200",
         dotClass: "bg-red-500",
         icon: <AlertTriangle className="h-3 w-3" />,
@@ -167,7 +190,7 @@ export function AgentTracePanel({
           <div className="flex items-center gap-2">
             <BrainCircuit className="h-4 w-4 text-sky-400" />
             <h2 className="text-xs font-semibold tracking-wide text-slate-100 uppercase">
-              Otak Agen (Glass-Box)
+              Langkah Kerja AI
             </h2>
           </div>
           {statusPill}
@@ -177,7 +200,7 @@ export function AgentTracePanel({
         {providerLabel && (
           <div className="flex items-center gap-1.5 rounded-md border border-[#1F2937] bg-[#0B1120] px-2 py-1 text-[10px]">
             <Cpu className="h-3 w-3 shrink-0 text-sky-400" />
-            <span className="text-slate-400">Provider:</span>
+            <span className="text-slate-400">Model AI:</span>
             <span className="truncate font-mono font-medium text-sky-300">
               {providerLabel}
             </span>
@@ -194,11 +217,11 @@ export function AgentTracePanel({
         {traces.length === 0 ? (
           <div className="flex h-full min-h-[180px] flex-col items-center justify-center rounded-xl border border-dashed border-[#334155] bg-[#0B1120]/50 p-5 text-center">
             <BrainCircuit className="h-7 w-7 text-slate-600" />
-            <p className="mt-2.5 text-xs font-medium text-slate-300">
-              Belum ada jejak analisis aktif
+            <p className="mt-2.5 text-xs font-medium text-slate-200">
+              AI siap menganalisis gangguan
             </p>
-            <p className="mt-1 max-w-[230px] text-[11px] leading-relaxed text-slate-500">
-              Klik salah satu skenario simulasi untuk memantau setiap panggilan tool, percabangan adaptif, latensi ms, dan payload JSON secara langsung.
+            <p className="mt-1 max-w-[230px] text-[11px] leading-relaxed text-slate-400">
+              Klik tombol simulasi di bawah peta. Semua langkah AI — mulai dari cek cuaca, hitung waktu basi, sampai rute jalan raya — akan tampil transparan di sini.
             </p>
           </div>
         ) : (
@@ -233,14 +256,14 @@ export function AgentTracePanel({
                           #{trace.step_index}
                         </span>
                         <span
-                          className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.2 text-[9px] font-bold tracking-wide uppercase ${meta.badgeClass}`}
+                          className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] font-bold tracking-wide uppercase ${meta.badgeClass}`}
                         >
                           {meta.icon}
                           {meta.label}
                         </span>
                         {trace.is_fallback && (
-                          <span className="rounded border border-amber-500/45 bg-amber-500/18 px-1.5 py-0.2 text-[9px] font-semibold text-amber-300">
-                            Fallback Mode
+                          <span className="rounded border border-amber-500/45 bg-amber-500/18 px-1.5 py-0.5 text-[9px] font-semibold text-amber-300">
+                            Mode Cadangan
                           </span>
                         )}
                       </div>
@@ -252,21 +275,19 @@ export function AgentTracePanel({
                       )}
                     </div>
 
-                    {/* Tool Name Badge */}
+                    {/* Human Tool Name */}
                     {trace.tool_name && (
-                      <div className="mt-1.5">
-                        <code className="rounded border border-[#1F2937] bg-[#111827] px-1.5 py-0.5 font-mono text-[10px] text-cyan-300">
-                          {trace.tool_name}
-                        </code>
+                      <div className="mt-1.5 text-[11px] font-semibold text-cyan-300">
+                        {humanToolName(trace.tool_name)}
                       </div>
                     )}
 
                     {/* Summary */}
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-slate-200">
+                    <p className="mt-1 text-[11px] leading-relaxed text-slate-200">
                       {trace.summary}
                     </p>
 
-                    {/* Expandable JSON Payload */}
+                    {/* Expandable Technical JSON Payload */}
                     {hasJson && (
                       <div className="mt-2">
                         <button
@@ -280,11 +301,20 @@ export function AgentTracePanel({
                           ) : (
                             <ChevronRight className="h-3 w-3" />
                           )}
-                          <span>{isExpanded ? "Sembunyikan JSON" : "Lihat JSON"}</span>
+                          <span>
+                            {isExpanded
+                              ? "Tutup Detail Teknis"
+                              : "Detail Teknis (JSON)"}
+                          </span>
                         </button>
 
                         {isExpanded && (
                           <div className="mt-2 space-y-2 rounded-md border border-[#1F2937] bg-[#070B14] p-2">
+                            {trace.tool_name && (
+                              <div className="font-mono text-[10px] text-slate-400">
+                                Tool: <span className="text-cyan-300">{trace.tool_name}</span>
+                              </div>
+                            )}
                             {trace.input_json !== null && (
                               <div>
                                 <div className="mb-1 font-mono text-[9px] font-semibold tracking-wider text-slate-500 uppercase">

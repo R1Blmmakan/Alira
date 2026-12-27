@@ -34,6 +34,19 @@ interface FleetSidebarProps {
   compact?: boolean;
 }
 
+function zoneLabel(zone: string): string {
+  switch (zone.toUpperCase()) {
+    case "DUAL_ZONE":
+      return "Beku + Dingin";
+    case "FROZEN":
+      return "Beku";
+    case "CHILLED":
+      return "Dingin";
+    default:
+      return "Biasa";
+  }
+}
+
 function zoneBadgeStyle(zone: string): string {
   switch (zone.toUpperCase()) {
     case "DUAL_ZONE":
@@ -155,7 +168,7 @@ export function FleetSidebar({
 
       {/* Compact Corridor Exposure Strip */}
       <div className="flex shrink-0 items-center justify-between border-b border-[#1F2937] bg-[#0F172A]/70 px-3.5 py-2 text-[11px]">
-        <span className="text-slate-400">Eksposur Muatan Aktif</span>
+        <span className="text-slate-400">Total Nilai Muatan</span>
         <span className="font-mono font-semibold text-slate-100 tabular-nums">
           {formatIdrCompact(totalCargoExposure)}
         </span>
@@ -187,7 +200,7 @@ export function FleetSidebar({
                           : "border-amber-500/40 bg-amber-500/15 text-amber-300"
                       }`}
                     >
-                      {isActiveSurge ? "SURGE AKTIF" : shipmentStatusLabel(shp.status)}
+                      {isActiveSurge ? "ORDER DARURAT" : shipmentStatusLabel(shp.status)}
                     </span>
                   </div>
                   <p className="mt-1 truncate text-xs font-medium text-slate-100">
@@ -196,10 +209,10 @@ export function FleetSidebar({
                   <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-300">
                     <span className="flex items-center gap-1 tabular-nums">
                       <Clock className="h-3 w-3 text-amber-400" />
-                      SLA {formatMinutes(shp.sla_deadline_minutes_from_now)}
+                      Batas {formatMinutes(shp.sla_deadline_minutes_from_now)}
                     </span>
                     <span className="font-mono text-amber-300 tabular-nums">
-                      Penalti {formatIdrCompact(shp.sla_penalty_idr)}
+                      Denda {formatIdrCompact(shp.sla_penalty_idr)}
                     </span>
                   </div>
                 </div>
@@ -289,13 +302,13 @@ export function FleetSidebar({
                       {fleet.code}
                     </span>
                     <span
-                      className={`rounded border px-1.5 py-0.2 text-[9px] font-semibold ${zoneBadgeStyle(fleet.temp_zone)}`}
+                      className={`rounded border px-1.5 py-0.5 text-[9px] font-semibold ${zoneBadgeStyle(fleet.temp_zone)}`}
                     >
-                      {fleet.temp_zone.replace("_", " ")}
+                      {zoneLabel(fleet.temp_zone)}
                     </span>
                   </div>
                   <span
-                    className={`shrink-0 rounded border px-1.5 py-0.2 text-[9px] font-semibold ${pill.className}`}
+                    className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-semibold ${pill.className}`}
                   >
                     {pill.label}
                   </span>

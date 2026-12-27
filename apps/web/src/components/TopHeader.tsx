@@ -189,7 +189,7 @@ export function TopHeader({
               </span>
               <span className="hidden h-3.5 w-px bg-slate-700 sm:inline-block" />
               <span className="hidden truncate text-xs font-medium text-slate-400 sm:inline">
-                Koridor Rantai Dingin Jabodetabek
+                Penyelamatan Rute Truk Pendingin • Jabodetabek
               </span>
             </div>
             <p className="truncate font-mono text-[10px] text-slate-500 sm:hidden">
@@ -232,27 +232,27 @@ export function TopHeader({
                   {translateWeatherCondition(weather.condition_label)}
                 </span>
                 <span
-                  className={`hidden rounded border px-1.5 py-0.2 text-[10px] font-medium sm:inline ${
+                  className={`hidden rounded border px-1.5 py-0.5 text-[10px] font-medium sm:inline ${
                     weather.is_fallback
                       ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
                       : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
                   }`}
                 >
-                  {weather.is_fallback ? "Cached" : "Live"}
+                  {weather.is_fallback ? "Perkiraan" : "Live"}
                 </span>
                 {weather.risk_level !== "LOW" && (
                   <span
-                    className={`rounded border px-1.5 py-0.2 text-[10px] font-semibold ${riskBadgeClass}`}
+                    className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${riskBadgeClass}`}
                   >
                     {weather.risk_level === "SEVERE" ? "Ekstrem" : "Waspada"}
                   </span>
                 )}
                 {weather.hazard_overlay_active && (
                   <span
-                    className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.2 font-mono text-[10px] font-semibold text-amber-200 tabular-nums"
-                    title={`Cuaca live Open-Meteo (${liveSpeedMultiplier.toFixed(2)}x) dipadukan overlay hazard simulasi (${effectiveSpeedMultiplier.toFixed(2)}x)`}
+                    className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-200 tabular-nums"
+                    title={`Cuaca live Open-Meteo (${liveSpeedMultiplier.toFixed(2)}x) dipadukan simulasi banjir (${effectiveSpeedMultiplier.toFixed(2)}x)`}
                   >
-                    Overlay Hazard {effectiveSpeedMultiplier.toFixed(2)}x
+                    Simulasi Banjir {effectiveSpeedMultiplier.toFixed(2)}x
                   </span>
                 )}
               </>
@@ -296,13 +296,13 @@ export function TopHeader({
             )}
             <span className="hidden sm:inline">
               {audit === null
-                ? "Audit SHA-256"
+                ? "Log Bukti"
                 : audit.valid
-                  ? "SHA-256 Verified"
-                  : "Audit Terputus"}
+                  ? "Log Aman (SHA-256)"
+                  : "Log Bermasalah"}
             </span>
             <span className="sm:hidden">
-              {audit?.valid ? "Audit ✓" : audit === null ? "Audit" : "Alert!"}
+              {audit?.valid ? "Log ✓" : audit === null ? "Log" : "Alert!"}
             </span>
             {audit && (
               <span className="hidden font-mono text-[10px] opacity-80 tabular-nums md:inline">
@@ -311,19 +311,19 @@ export function TopHeader({
             )}
           </button>
 
-          {/* Reset Demo DB Button */}
+          {/* Reset Simulasi Button */}
           <button
             type="button"
             onClick={() => setResetConfirmOpen(true)}
             disabled={isResetting}
             className="flex items-center gap-1.5 rounded-lg border border-[#334155] bg-[#0F172A] px-2.5 py-1 text-xs font-medium text-slate-200 transition-colors hover:border-amber-500/40 hover:bg-slate-800 hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 disabled:cursor-not-allowed disabled:opacity-60"
-            aria-label="Reset database demo workspace"
+            aria-label="Reset simulasi ke kondisi awal"
           >
             <RotateCcw
               className={`h-3.5 w-3.5 ${isResetting ? "animate-spin" : ""}`}
             />
             <span className="hidden sm:inline">
-              {isResetting ? "Mereset…" : "Reset Demo DB"}
+              {isResetting ? "Mereset…" : "Reset Simulasi"}
             </span>
           </button>
         </div>

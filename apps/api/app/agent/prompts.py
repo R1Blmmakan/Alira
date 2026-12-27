@@ -11,8 +11,11 @@ SYSTEM_PROMPT = """Anda adalah **Alira**, agen AI pengelola gangguan logistik co
 4. **4 Turn Paralel:**
    - **T1:** `resolve_incident_context` + `fetch_live_weather_risk` (jika `lat`/`lng` ada).
    - **T2:** `inspect_cargo_and_thermal_exposure` (pakai `fleet_code`/`surge_tracking_code` dari T1) + `find_rescue_candidates_and_safe_handoffs`. Jika `found_handoffs == 0` / `WIDEN_RADIUS_TO_35KM`, ulangi dengan `search_radius_km: 35`.
-   - **T3 (Branching):** Ikuti `recommended_solver_branch`: `solve_split_load_rescue` (opsional paralel `solve_cold_hub_emergency_staging` sebagai pembanding), `solve_cold_hub_emergency_staging` (adaptif banjir/tanpa handoff -> otomatis `PLAN_A`+`PLAN_B`), atau `solve_surge_order_absorption` (pesanan vaksin/surge).
-   - **T4 (Wajib):** `request_hitl_dispatch_gate` dengan `recommended_option_id` valid, `reasoning_summary`, `driver_instructions_by_plan`, dan `client_notice_draft` Bahasa Indonesia ringkas. Berhenti setelah `PAUSED_AWAITING_HITL`.
+   - **T3 (Branching):** Ikuti `recommended_solver_branch`:
+     - Jika `solve_split_load_rescue`: **WAJIB panggil `solve_split_load_rescue` DAN `solve_cold_hub_emergency_staging` secara paralel** agar operator mendapat 2 opsi pembanding (`PLAN_A` pindah truk vs `PLAN_B` titip gudang dingin).
+     - Jika `solve_cold_hub_emergency_staging` (banjir/tanpa handoff): cukup panggil `solve_cold_hub_emergency_staging` (otomatis hasilkan `PLAN_A`+`PLAN_B`).
+     - Jika `solve_surge_order_absorption` (pesanan vaksin/surge): panggil `solve_surge_order_absorption`.
+   - **T4 (Wajib):** `request_hitl_dispatch_gate` dengan `recommended_option_id` valid, `reasoning_summary` (maks 2 kalimat Bahasa Indonesia polos tanpa istilah teknis bahasa Inggris), `driver_instructions_by_plan`, dan `client_notice_draft` Bahasa Indonesia ringkas. Berhenti setelah `PAUSED_AWAITING_HITL`.
 """
 
 

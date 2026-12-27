@@ -33,7 +33,7 @@ export function MobileBottomSheet({
   }> = [
     {
       key: "hitl",
-      label: "Keputusan HITL",
+      label: "Persetujuan",
       icon: <Scale className="h-3.5 w-3.5" />,
       badge: awaitingHitl ? (
         <span className="relative flex h-2 w-2">
@@ -44,21 +44,21 @@ export function MobileBottomSheet({
     },
     {
       key: "trace",
-      label: "Otak Agen",
+      label: "Langkah AI",
       icon: <BrainCircuit className="h-3.5 w-3.5" />,
       badge:
         traceCount > 0 ? (
-          <span className="rounded-full bg-slate-800 px-1.5 py-0.2 font-mono text-[9px] text-slate-300 tabular-nums">
+          <span className="rounded-full bg-slate-800 px-1.5 py-0.5 font-mono text-[9px] text-slate-300 tabular-nums">
             {traceCount}
           </span>
         ) : null,
     },
     {
       key: "fleet",
-      label: "Armada",
+      label: "Daftar Truk",
       icon: <Truck className="h-3.5 w-3.5" />,
       badge: (
-        <span className="rounded-full bg-slate-800 px-1.5 py-0.2 font-mono text-[9px] text-slate-300 tabular-nums">
+        <span className="rounded-full bg-slate-800 px-1.5 py-0.5 font-mono text-[9px] text-slate-300 tabular-nums">
           {fleetCount}
         </span>
       ),

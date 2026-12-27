@@ -62,6 +62,36 @@ interface HitlDecisionDrawerProps {
   compact?: boolean;
 }
 
+function humanizeOptionTitle(opt: RescueOption): string {
+  const place = opt.handoff_point_name || opt.handoff_point_code;
+  const fleets = (opt.assigned_fleets ?? []).join(" + ");
+  switch (opt.strategy_type.toUpperCase()) {
+    case "SPLIT_LOAD_RESCUE":
+      return fleets
+        ? `Pindah Muatan ke ${fleets} di ${place}`
+        : `Pindah Muatan di ${place}`;
+    case "COLD_HUB_STAGING":
+      return `Titip Sementara di ${place}`;
+    case "PARTIAL_SALVAGE":
+      return `Selamatkan Sebagian via ${place}`;
+    case "IN_ROUTE_SURGE_ABSORPTION":
+      return fleets
+        ? `Sisipkan ke Rute ${fleets}`
+        : `Sisipkan ke Truk Terdekat`;
+    case "DEDICATED_HUB_RESERVE":
+      return `Kirim Armada Cadangan dari ${place}`;
+    default:
+      return opt.title || strategyTypeLabel(opt.strategy_type);
+  }
+}
+
+function optionShortLabel(optionId: string, idx: number): string {
+  const upper = optionId.toUpperCase();
+  if (upper === "PLAN_A") return "OPSI A";
+  if (upper === "PLAN_B") return "OPSI B";
+  return `OPSI ${String.fromCharCode(65 + idx)}`;
+}
+
 export function HitlDecisionDrawer({
   workspaceId,
   fleets,
@@ -318,7 +348,7 @@ export function HitlDecisionDrawer({
 
     return (
       <section
-        aria-label="Dispatch telah disetujui"
+        aria-label="Rute telah disetujui"
         className={`flex flex-col bg-[#111827] ${
           compact
             ? "h-full overflow-y-auto p-3.5"
@@ -332,22 +362,22 @@ export function HitlDecisionDrawer({
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-sm font-semibold text-emerald-100">
-                    Dispatch Disetujui & Dieksekusi ({activeRun.selected_option_id ?? "PLAN"})
+                    Rute Disetujui & Dikirim ({activeRun.selected_option_id === "PLAN_B" ? "Opsi B" : "Opsi A"})
                   </h2>
                   {lastIdempotentReplay && (
                     <span className="rounded border border-sky-500/35 bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-medium text-sky-200">
-                      Idempotent Replay
+                      Sudah Tersimpan
                     </span>
                   )}
                 </div>
                 <p className="mt-0.5 text-xs text-emerald-200/85">
                   {approvedOption
-                    ? `${strategyTypeLabel(approvedOption.strategy_type)} melalui ${approvedOption.handoff_point_name}. Estimasi penghematan bersih ${formatIdr(approvedOption.net_rupiah_saved_idr)}.`
-                    : "Jadwal armada telah diperbarui secara atomik dan tercatat permanen di log audit SHA-256."}
+                    ? `${humanizeOptionTitle(approvedOption)}. Estimasi uang diselamatkan ${formatIdr(approvedOption.net_rupiah_saved_idr)}.`
+                    : "Jadwal truk sudah diperbarui dan dicatat di log bukti anti-ubah."}
                 </p>
                 {activeRun.hitl_notes && (
                   <p className="mt-1.5 text-[11px] text-slate-300">
-                    Catatan dispatcher: <span className="italic">{activeRun.hitl_notes}</span>
+                    Catatan untuk sopir: <span className="italic">{activeRun.hitl_notes}</span>
                   </p>
                 )}
               </div>
@@ -355,7 +385,7 @@ export function HitlDecisionDrawer({
 
             {approvedOption && (
               <div className="rounded-lg border border-emerald-500/30 bg-[#0B1120]/80 px-3 py-1.5 text-right">
-                <div className="text-[10px] text-slate-400">Net Rupiah Diselamatkan</div>
+                <div className="text-[10px] text-slate-400">Uang Diselamatkan</div>
                 <div className="font-mono text-base font-bold text-emerald-300 tabular-nums">
                   {formatIdr(approvedOption.net_rupiah_saved_idr)}
                 </div>
@@ -371,7 +401,7 @@ export function HitlDecisionDrawer({
               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-500"
             >
               <FileDown className="h-3.5 w-3.5" />
-              Download Manifest PDF
+              Unduh Surat Jalan (PDF)
             </a>
 
             <button
@@ -380,7 +410,7 @@ export function HitlDecisionDrawer({
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:bg-slate-800"
               aria-expanded={webhookOpen}
             >
-              <span>Lihat Dispatch Webhook JSON</span>
+              <span>Data Sistem (JSON)</span>
               {webhookOpen ? (
                 <ChevronUp className="h-3.5 w-3.5" />
               ) : (
@@ -394,7 +424,7 @@ export function HitlDecisionDrawer({
               className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
-              Rantai Audit SHA-256 Terverifikasi
+              Bukti Log Aman (SHA-256)
             </button>
           </div>
 
@@ -439,35 +469,42 @@ export function HitlDecisionDrawer({
 
   return (
     <section
-      aria-label="Keputusan persetujuan manusia HITL"
+      aria-label="Persetujuan rute penyelamatan"
       className={`flex flex-col bg-[#111827] ${
         compact
-          ? "h-full overflow-y-auto p-3"
-          : "max-h-[46vh] overflow-y-auto border-t border-[#1F2937] px-4 py-3"
+          ? "h-full overflow-hidden p-3"
+          : "max-h-[44vh] overflow-hidden border-t border-[#1F2937] px-4 py-2.5"
       }`}
     >
-      {/* Header Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
-        <div className="min-w-0">
+      {/* Fixed Header Row (never clips on scroll) */}
+      <div className="shrink-0 pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold tracking-wide text-amber-300 uppercase">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-400" />
-              Menunggu Persetujuan HITL
+              Perlu Persetujuan Kamu
             </span>
             <h2 className="text-xs font-semibold text-slate-100">
-              Pilih Rencana Penyelamatan (Hover/Klik untuk Pratinjau Rute)
+              Pilih Rencana Penyelamatan
             </h2>
           </div>
-          {activeRun.agent_reasoning_summary && (
-            <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-400">
-              {activeRun.agent_reasoning_summary}
-            </p>
-          )}
+          <span className="text-[10px] text-slate-400">
+            Arahkan mouse ke kartu untuk lihat rute di peta
+          </span>
         </div>
+        {activeRun.agent_reasoning_summary && (
+          <p className="mt-1 text-[11px] leading-snug text-slate-300">
+            {activeRun.agent_reasoning_summary}
+          </p>
+        )}
       </div>
 
-      {/* Plan Cards Grid */}
-      <div className="grid gap-2.5 md:grid-cols-2">
+      {/* Scrollable Plan Cards Grid */}
+      <div
+        className={`min-h-0 flex-1 overflow-y-auto pr-0.5 grid gap-2.5 ${
+          options.length <= 1 ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2"
+        }`}
+      >
         {options.map((opt, idx) => {
           const isPlanA = opt.option_id.toUpperCase() === "PLAN_A" || idx === 0;
           const isRecommended = activeRun.recommended_option_id === opt.option_id;
@@ -517,22 +554,22 @@ export function HitlDecisionDrawer({
                         : "border-sky-400/40 bg-sky-500/15 text-sky-300"
                     }`}
                   >
-                    {opt.option_id.replace("_", " ")}
+                    {optionShortLabel(opt.option_id, idx)}
                   </span>
                   {isRecommended && (
                     <span className="inline-flex items-center gap-1 rounded border border-emerald-400/40 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">
                       <Sparkles className="h-2.5 w-2.5" />
-                      Rekomendasi Agen
+                      Pilihan Terbaik
                     </span>
                   )}
                   {opt.avoided_hazard && (
                     <span className="rounded border border-amber-500/35 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">
-                      Bypass Banjir
+                      Memutar Hindari Banjir
                     </span>
                   )}
                   {opt.is_fallback && (
                     <span className="rounded border border-amber-500/35 bg-amber-500/12 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
-                      Estimasi Fallback
+                      Rute Perkiraan
                     </span>
                   )}
                 </div>
@@ -550,20 +587,20 @@ export function HitlDecisionDrawer({
                 </span>
               </div>
 
-              {/* Title */}
-              <div className="mt-2">
+              {/* Plain-Language Title */}
+              <div className="mt-1.5">
                 <h3 className="text-xs font-semibold text-slate-50">
-                  {opt.title || strategyTypeLabel(opt.strategy_type)}
+                  {humanizeOptionTitle(opt)}
                 </h3>
                 <p className="mt-0.5 text-[11px] leading-snug text-slate-400">
                   {opt.summary}
                 </p>
               </div>
 
-              {/* Hero Metric: Net Rupiah Diselamatkan */}
-              <div className="mt-2.5 flex items-baseline justify-between rounded-lg border border-[#1F2937] bg-[#111827]/90 px-2.5 py-2">
+              {/* Hero Metric: Uang Diselamatkan */}
+              <div className="mt-2 flex items-baseline justify-between rounded-lg border border-[#1F2937] bg-[#111827]/90 px-2.5 py-1.5">
                 <span className="text-[10px] font-medium tracking-wide text-slate-400 uppercase">
-                  Net Rupiah Diselamatkan
+                  Uang Diselamatkan
                 </span>
                 <span
                   className={`font-mono text-base font-bold tabular-nums ${
@@ -576,63 +613,67 @@ export function HitlDecisionDrawer({
                 </span>
               </div>
 
-              {/* Compact Key Metrics Grid */}
-              <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-300 tabular-nums sm:grid-cols-3">
-                <div className="flex items-center gap-1" title="Titik handoff / Cold-Hub aman">
+              {/* Human-Readable Key Metrics Grid */}
+              <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-300 tabular-nums">
+                <div className="flex items-center gap-1.5" title="Lokasi titik pindah aman">
                   <Snowflake className="h-3 w-3 shrink-0 text-cyan-400" />
-                  <span className="truncate font-mono text-[10px]">
-                    {opt.handoff_point_code}
+                  <span className="truncate text-[11px]">
+                    {opt.handoff_point_name || opt.handoff_point_code}
                   </span>
                 </div>
-                <div className="flex items-center gap-1" title="Biaya BBM / surcharge tambahan">
+                <div className="flex items-center gap-1.5" title="Biaya bensin tambahan">
                   <Fuel className="h-3 w-3 shrink-0 text-slate-400" />
-                  <span className="truncate font-mono text-[10px]">
-                    {formatIdrCompact(opt.extra_fuel_cost_idr)}
+                  <span className="truncate font-mono text-[11px]">
+                    Bensin +{formatIdrCompact(opt.extra_fuel_cost_idr)}
                   </span>
                 </div>
-                <div className="flex items-center gap-1" title="Estimasi selesai total">
-                  <Clock className="h-3 w-3 shrink-0 text-slate-400" />
-                  <span className="truncate font-mono text-[10px]">
-                    {formatMinutes(opt.estimated_total_min)}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1" title="Armada penyelamat / hub">
+                <div className="flex items-center gap-1.5" title="Truk penyelamat yang dipakai">
                   <Truck className="h-3 w-3 shrink-0 text-slate-400" />
-                  <span className="truncate font-mono text-[10px]">
-                    {(opt.assigned_fleets ?? []).join(", ") || "—"}
+                  <span className="truncate text-[11px]">
+                    Truk: <strong className="font-mono text-slate-100">{(opt.assigned_fleets ?? []).join(", ") || "—"}</strong>
                   </span>
                 </div>
-                <div className="flex items-center gap-1" title="Muatan terlambat SLA">
-                  <Route className="h-3 w-3 shrink-0 text-amber-400" />
+                <div className="flex items-center gap-1.5" title="Perkiraan waktu selesai">
+                  <Clock className="h-3 w-3 shrink-0 text-slate-400" />
+                  <span className="truncate font-mono text-[11px]">
+                    Selesai ~{formatMinutes(opt.estimated_total_min)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Route className="h-3 w-3 shrink-0 text-emerald-400" />
                   <span
-                    className={`font-mono text-[10px] ${
+                    className={`text-[11px] ${
                       opt.late_shipments_count > 0 ? "text-amber-300" : "text-emerald-300"
                     }`}
                   >
-                    {opt.late_shipments_count} terlambat
+                    {opt.late_shipments_count === 0
+                      ? "Semua tepat waktu"
+                      : `${opt.late_shipments_count} kiriman terlambat`}
                   </span>
                 </div>
-                <div className="flex items-center gap-1" title="Dampak keterlambatan ke muatan eksisting">
+                <div className="flex items-center gap-1.5">
                   <span
-                    className={`font-mono text-[10px] ${
+                    className={`text-[11px] ${
                       opt.existing_shipments_delayed > 0
                         ? "text-amber-300"
                         : "text-slate-400"
                     }`}
                   >
-                    Ripple: {opt.existing_shipments_delayed}
+                    {opt.existing_shipments_delayed === 0
+                      ? "0 kiriman lain terganggu"
+                      : `${opt.existing_shipments_delayed} kiriman lain ikut telat`}
                   </span>
                 </div>
               </div>
 
               {/* Extra Thermal / Compatibility Pill Row */}
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 border-t border-[#1F2937] pt-2 text-[10px]">
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 border-t border-[#1F2937] pt-1.5 text-[10px]">
                 <span className="inline-flex items-center gap-1 text-emerald-300">
                   <ShieldCheck className="h-3 w-3" />
                   {toNumber(opt.spoilage_loss_idr) === 0
-                    ? "0% Kerusakan Suhu"
-                    : `Risiko Suhu ${formatIdrCompact(opt.spoilage_loss_idr)}`}
-                  <span className="text-slate-500">• {formatKm(opt.extra_distance_km)} ekstra</span>
+                    ? "Muatan aman (0% basi)"
+                    : `Risiko basi ${formatIdrCompact(opt.spoilage_loss_idr)}`}
+                  <span className="text-slate-400">• +{formatKm(opt.extra_distance_km)}</span>
                 </span>
 
                 {(opt.driver_instructions || opt.client_notice_draft) && (
@@ -647,7 +688,7 @@ export function HitlDecisionDrawer({
                     className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-300 hover:bg-slate-800 hover:text-slate-100"
                   >
                     <MessageSquareText className="h-3 w-3" />
-                    Instruksi
+                    Pesan Sopir
                     {detailsExpanded ? (
                       <ChevronUp className="h-3 w-3" />
                     ) : (
@@ -665,7 +706,7 @@ export function HitlDecisionDrawer({
                   {opt.driver_instructions && (
                     <div>
                       <div className="text-[10px] font-semibold text-slate-400 uppercase">
-                        Instruksi Pengemudi
+                        Instruksi untuk Sopir
                       </div>
                       <p className="mt-0.5 leading-relaxed text-slate-200">
                         {opt.driver_instructions}
@@ -675,7 +716,7 @@ export function HitlDecisionDrawer({
                   {opt.client_notice_draft && (
                     <div className="border-t border-[#1F2937] pt-1.5">
                       <div className="text-[10px] font-semibold text-slate-400 uppercase">
-                        Draf Notifikasi Klien
+                        Pesan untuk Pelanggan
                       </div>
                       <p className="mt-0.5 leading-relaxed text-slate-300">
                         {opt.client_notice_draft}
@@ -689,15 +730,15 @@ export function HitlDecisionDrawer({
         })}
       </div>
 
-      {/* Dispatcher Notes + Action Buttons */}
-      <div className="mt-3 flex flex-col gap-2 border-t border-[#1F2937] pt-3 sm:flex-row sm:items-center">
+      {/* Fixed Bottom Action Bar (always visible) */}
+      <div className="mt-2.5 flex shrink-0 flex-col gap-2 border-t border-[#1F2937] pt-2.5 sm:flex-row sm:items-center">
         <input
           type="text"
           maxLength={1000}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Catatan dispatcher opsional (mis. 'Konfirmasi driver via radio')…"
-          aria-label="Catatan dispatcher"
+          placeholder="Catatan untuk sopir (opsional), mis. 'Hubungi gudang Cibubur dulu'…"
+          aria-label="Catatan untuk sopir"
           className="min-w-0 flex-1 rounded-lg border border-[#334155] bg-[#0B1120] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
         />
 
@@ -709,7 +750,7 @@ export function HitlDecisionDrawer({
             className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-200 transition-colors hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-55 sm:flex-initial"
           >
             <XCircle className="h-3.5 w-3.5" />
-            <span>Tolak & Eskalasi Manual</span>
+            <span>Tolak & Tangani Manual</span>
           </button>
 
           <button
@@ -723,7 +764,7 @@ export function HitlDecisionDrawer({
             ) : (
               <CheckCircle2 className="h-3.5 w-3.5" />
             )}
-            <span>Setujui & Dispatch</span>
+            <span>Setujui & Kirim Rute</span>
           </button>
         </div>
       </div>
